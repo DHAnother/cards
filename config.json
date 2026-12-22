@@ -1,18 +1,18 @@
 {
-  "ancestorPreset": 1,
-  "azartPreset": 3,
-  "demonPreset": 1,
-  "argonPreset": 5,
-  "dragonPreset": 1,
-  "godPreset": 1,
-  "magicalPreset": 1,
-  "magicaldevicePreset": 1,
-  "giantPreset": 1,
-  "beastPreset": 1,
-  "basicPreset": 1,
+  "AncestorPreset": 1,
+  "AzartPreset": 3,
+  "DemonPreset": 6,
+  "ArgonPreset": 5,
+  "DragonPreset": 1,
+  "GodPreset": 1,
+  "MagicalCreaturePreset": 1,
+  "MagicalDevicePreset": 1,
+  "GiantPreset": 1,
+  "BeastPreset": 1,
+  "BasicPreset": 1,
   "defaultEffect": 22,
   "dont edit these": "its 3k amp / 0.01mcp/pcp effects",
-  "secondaryEffect": 22,
+  "secondaryEffect": 34,
   "fishing": false,
   "fishPreset": 10,
   "rodID": [
@@ -44,11 +44,9 @@
   ],
   "overrides": {
     "3103:0:0": {
-      "type": "basic",
       "effect": 34
     },
     "3203:0:0": {
-      "type": "basic",
       "effect": 34
     },
     "3012:0:0": {
@@ -68,20 +66,62 @@
     },
     "7012:34:2002": {
       "effect": 34
+    },
+    "3036:0:0": {
+      "effect": 32
     }
   },
   "typeEffects": {
-    "ancestor": 34,
-    "azart": 28,
-    "demon": 32,
-    "argon": 24,
-    "dragon": 25,
-    "god": 26,
-    "magical": 29,
-    "device": 31,
-    "giant": 35,
-    "beast": 30,
-    "basic": 22
+    "Ancestor": 34,
+    "Azart": 28,
+    "Demon": 32,
+    "Argon": 24,
+    "Dragon": 25,
+    "God": 26,
+    "MagicalCreature": 29,
+    "MagicalDevice": 31,
+    "Giant": 35,
+    "Beast": 30,
+    "Basic": 34
   },
-  "notify": true
+  "notify": true,
+  "effectNotes": {
+    "1": "Long for Peace ",
+    "2": "Goosebumps ",
+    "3": "Small and Adorable ",
+    "4": "Too Cool ",
+    "5": "A Color You Can't Resist ",
+    "6": "Sparking ",
+    "7": "The Demon Itself ",
+    "8": "Let Me See Your Face ",
+    "9": "Fellow Goblins (Ressurection invincibility)",
+    "10": "Emotionless ",
+    "11": "Nothing Special ",
+    "12": "Fly Like A Bird Sting Like a Bee ",
+    "13": "Unwanted Predators ",
+    "14": "Bluish Blue ",
+    "15": "That's It! ",
+    "16": "Running Hot and Cold ",
+    "17": "At Last United (3000 Amp CD: 3min)",
+    "18": "War and Piece (1500 Res CD: 3min)",
+    "19": "Power Hungry (1500 Res CD: 3min)",
+    "20": "A Danger to All (1500 Amp CD: 3min)",
+    "21": "Kill to Start (0.02 CritP CD: 3min)",
+    "22": "Piscivore (0.01 CritP CD: 1min)",
+    "23": "Immense (Giant)",
+    "24": "Akalath Raid Group (Argon)",
+    "25": "Nyah, Nyah! (Dragon)",
+    "26": "In God's Name (God)",
+    "27": "A Fairy? (Faerie)",
+    "28": "Azart Special Forces Officer (Azart 2000 Amp)",
+    "29": "Pick 'n' Mix (Magical Creature)",
+    "30": "Wildlife Protection Squad (Beast)",
+    "31": "Study of Magic (Magical Device)",
+    "32": "Diabolical (Demon)",
+    "33": "The Living (Ancestor)",
+    "34": "The Floristry Commission (3500 Amp CD: 3min)",
+    "35": "Lie Like a Rug (Giant CritP)",
+    "36": "Small But Deadly (3000 Amp CD: 3min)",
+    "37": "Azart Commander (Azart 3000 Amp)"
+  }
 }

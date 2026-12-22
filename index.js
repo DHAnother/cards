@@ -3,10 +3,10 @@ const path = require('path');
 const dungeons = require('./dungeons.json');
 
 const CONFIG = path.join(__dirname, 'config.json');
-const TYPES = ['ancestor', 'azart', 'demon', 'argon', 'dragon', 'god', 'magical', 'device', 'giant', 'beast', 'basic'];
+const TYPES = ['Ancestor', 'Azart', 'Demon', 'Argon', 'Dragon', 'God', 'MagicalCreature', 'MagicalDevice', 'Giant', 'Beast', 'Basic'];
 // Collection effect used when a dungeon is left on "auto"
-const TYPE_EFFECTS = { ancestor: 33, azart: 28, demon: 32, argon: 24, dragon: 22, god: 26, magical: 29, device: 31, giant: 35, beast: 22, basic: 22 };
-const presetKey = type => (type === 'device' ? 'magicaldevice' : type) + 'Preset';
+const TYPE_EFFECTS = { Ancestor: 33, Azart: 28, Demon: 32, Argon: 24, Dragon: 22, God: 26, MagicalCreature: 29, MagicalDevice: 31, Giant: 35, Beast: 22, Basic: 22 };
+const presetKey = type => type + 'Preset';
 const rowKey = d => [d.zone, d.hunting || 0, d.template || 0].join(':');
 const isId = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
 
@@ -77,13 +77,13 @@ module.exports = function Cards(mod) {
 	const fields = [
 		{ key: 'enabled', name: 'Switch cards automatically', type: 'bool' },
 		{ key: 'notify', name: 'On-screen message on card change', type: 'bool' },
-		{ key: 'defaultEffect', name: 'Base effect, always on', type: 'number', min: 1, max: 38 }
+		{ key: 'defaultEffect', name: 'Base collection effect, always on', type: 'number', min: 1, max: 37 }
 	];
 	for (const t of TYPES) fields.push(
 		{ key: `preset_${t}`, name: `${t}: deck preset`, type: 'number', min: 1, max: 99 },
-		{ key: `effect_${t}`, name: `${t}: effect ID`, type: 'number', min: 1, max: 38 });
+		{ key: `effect_${t}`, name: `${t}: Collection effect ID`, type: 'number', min: 1, max: 37 });
 	for (const d of editable) fields.push(
-		{ key: `${id(d)}_effect`, name: `${d.name}: effect (0 = auto)`, type: 'number', min: 0, max: 38 },
+		{ key: `${id(d)}_effect`, name: `${d.name}: effect (0 = auto)`, type: 'number', min: 0, max: 37 },
 		{ key: `${id(d)}_type`, name: `${d.name}: card type`, type: 'select', options: TYPES.map(t => ({ key: t, name: t })) });
 
 	function values() {
@@ -104,16 +104,16 @@ module.exports = function Cards(mod) {
 		const num = (n, max, old) => isId(n, max) ? n : old;
 		enabled = !!v.enabled;
 		config.notify = !!v.notify;
-		config.defaultEffect = num(v.defaultEffect, 38, config.defaultEffect);
+		config.defaultEffect = num(v.defaultEffect, 37, config.defaultEffect);
 		for (const t of TYPES) {
 			config[presetKey(t)] = num(v[`preset_${t}`], 99, config[presetKey(t)]);
-			config.typeEffects[t] = num(v[`effect_${t}`], 38, config.typeEffects[t]);
+			config.typeEffects[t] = num(v[`effect_${t}`], 37, config.typeEffects[t]);
 		}
 		for (const d of editable) {
 			const o = {};
 			const type = v[`${id(d)}_type`], effect = v[`${id(d)}_effect`];
 			if (TYPES.includes(type) && type !== d.type) o.type = type;
-			if (isId(effect, 38)) o.effect = effect;
+			if (isId(effect, 37)) o.effect = effect;
 			if (Object.keys(o).length) config.overrides[rowKey(d)] = o;
 			else delete config.overrides[rowKey(d)];
 		}
@@ -137,18 +137,21 @@ module.exports = function Cards(mod) {
 	const link = (cmd, text, on, color) => `<a href="admincommand:/@cards ${cmd};"><font color="${color || (on ? '#56ff56' : '#fff317')}">[${text}]</font></a> `;
 	const back = (cmd = 'menu') => link(cmd, 'Back') + '<br><br>';
 	const PAGE = 12;
-	// Labels describe how this mod uses each ID; the rest have no known name
-	const EFFECT_NOTES = { 9: 'Goblins / Sky Cruiser', 17: 'base: amp and crit power', 22: 'general', 24: 'argon', 26: 'god', 28: 'azart', 29: 'magical creature', 31: 'magical device', 32: 'demon', 33: 'ancestor', 35: 'giant', 37: 'Fusion Lab Trial' };
-	const effectName = n => EFFECT_NOTES[n] ? `${n} - ${EFFECT_NOTES[n]}` : `Effect ${n}`;
+	const PRESETS = 10; // deck presets offered in the menu
+	// Labels come from effectNotes in config.json
+	const effectName = n => {
+		const note = (config.effectNotes || {})[n];
+		return note ? `${n} - ${String(note).replace(/[<>&"]/g, '')}` : `Effect ${n}`;
+	};
 	const plain = text => String(text || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-	// Where each number lives in values(), and which page to return to
+	// Where each setting lives in values(), and which page to return to
 	function target(kind, key) {
-		if (kind === 'base') return { field: 'defaultEffect', label: 'Base effect', max: 38, from: 'menu' };
-		if (kind === 'te' && TYPES.includes(key)) return { field: `effect_${key}`, label: `${key} effect ID`, max: 38, from: 'menu types' };
+		if (kind === 'base') return { field: 'defaultEffect', label: 'Base effect', max: 37, from: 'menu' };
+		if (kind === 'te' && TYPES.includes(key)) return { field: `effect_${key}`, label: `${key} Collection effect ID`, max: 37, from: 'menu types' };
 		if (kind === 'tp' && TYPES.includes(key)) return { field: `preset_${key}`, label: `${key} deck preset`, max: 99, from: 'menu types' };
 		const d = kind === 'de' && editable[Number(key)];
-		if (d) return { field: `${id(d)}_effect`, label: `${d.name} effect (0 = auto)`, max: 38, from: `menu dg ${key}`, d };
+		if (d) return { field: `${id(d)}_effect`, label: `${d.name} effect (0 = auto)`, max: 37, from: `menu dg ${key}`, d };
 	}
 
 	function change(field, value, d) {
@@ -172,27 +175,18 @@ module.exports = function Cards(mod) {
 				body = `<font color="#56ff56">Saved ${t.label}: ${n}</font><br>`;
 				[page, a] = t.from.split(' ').slice(1).concat(b);
 			} else {
-				body = '<font color="#ff5555">Not saved: enter a number first.</font><br>';
-				page = 'num';
-				c = 0;
+				body = '<font color="#ff5555">Not saved: pick a value from the list.</font><br>';
+				page = '';
 			}
 		}
 
 		const d = editable[Number(a)];
-		if (page === 'pick' && target(a, b)) { // effect list: pick <kind> <key>
+		if (page === 'pick' && target(a, b)) { // value list: pick <kind> <key>
 			const t = target(a, b), current = values()[t.field];
 			body += back(t.from) + `${t.label}<br><br>`;
 			if (t.d) body += link(`menu set ${a} ${b} 0`, t.d.effect ? `Auto (effect ${t.d.effect})` : 'Auto (follow card type)', !current) + '<br>';
-			for (let n = 1; n <= 38; n++) body += link(`menu set ${a} ${b} ${n}`, effectName(n), n === current) + '<br>';
-		} else if (page === 'num' && target(a, b)) { // keypad: num <kind> <key> <typed so far>
-			const t = target(a, b), n = Number(c) || 0;
-			const key = (next, text) => link(`menu num ${a} ${b} ${next}`, text);
-			body += back(t.from) + `${t.label}<br>Now: ${values()[t.field]}<br><br><font size="+24">New: ${n || '_'}</font><br><br>`;
-			for (const digit of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]) {
-				const next = n * 10 + digit;
-				body += key(next <= t.max ? next : n, `&nbsp;${digit}&nbsp;`) + (digit % 3 === 0 && digit ? '<br><br>' : '');
-			}
-			body += key(Math.floor(n / 10), 'Delete') + key(0, 'Clear') + '<br><br>' + link(`menu set ${a} ${b} ${n}`, 'Save', true);
+			const preset = a === 'tp';
+			for (let n = 1; n <= (preset ? PRESETS : 37); n++) body += link(`menu set ${a} ${b} ${n}`, preset ? `Preset ${n}` : effectName(n), n === current) + '<br>';
 		} else if (page === 'dg' && d) {
 			if (b === 'type') change(`${id(d)}_type`, c, d);
 			const now = resolve(d), set = values()[`${id(d)}_effect`];
@@ -201,9 +195,9 @@ module.exports = function Cards(mod) {
 			body += `<br><br>Collection effect: ${now.effect}${set ? '' : ' (auto)'}<br>`;
 			body += link(`menu pick de ${a}`, 'Choose effect');
 		} else if (page === 'types') {
-			body += back() + 'Click a number to change it.<br><br>';
+			body += back() + 'Click a value to change it.<br><br>';
 			for (const t of TYPES) {
-				body += `${t}: preset ` + link(`menu num tp ${t} 0`, config[presetKey(t)]) + 'effect ' + link(`menu pick te ${t}`, config.typeEffects[t]) + '<br>';
+				body += `${t}: Preset: ` + link(`menu pick tp ${t}`, config[presetKey(t)]) + 'Effect: ' + link(`menu pick te ${t}`, config.typeEffects[t]) + '<br>';
 			}
 		} else if (page === 'list') { // list <page> <search>
 			const q = plain(b);
