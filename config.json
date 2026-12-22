@@ -1,13 +1,13 @@
 {
   "AncestorPreset": 1,
-  "AzartPreset": 3,
-  "DemonPreset": 6,
-  "ArgonPreset": 5,
+  "AzartPreset": 2,
+  "DemonPreset": 3,
+  "ArgonPreset": 4,
   "DragonPreset": 1,
-  "GodPreset": 1,
-  "MagicalCreaturePreset": 1,
+  "GodPreset": 5,
+  "MagicalCreaturePreset": 6,
   "MagicalDevicePreset": 1,
-  "GiantPreset": 1,
+  "GiantPreset": 7,
   "BeastPreset": 1,
   "BasicPreset": 1,
   "defaultEffect": 22,
@@ -76,7 +76,7 @@
   },
   "typeEffects": {
     "Ancestor": 34,
-    "Azart": 28,
+    "Azart": 37,
     "Demon": 32,
     "Argon": 24,
     "Dragon": 25,
@@ -126,5 +126,8 @@
     "35": "Lie Like a Rug (Giant CritP)",
     "36": "Small But Deadly (3000 Amp CD: 3min)",
     "37": "Azart Commander (Azart 3000 Amp)"
+  },
+  "typeBaseEffects": {
+    "Azart": 28
   }
 }

@@ -31,7 +31,7 @@ Auto-switching is on each time Toolbox starts.
 
 - **Auto-switching** and **Messages** buttons.
 - **Base effect**: the collection effect that is always activated (default `17`). Pick it from a list.
-- **Card types**: the deck preset and default collection effect (both picked from lists) for each type.
+- **Card types**: the deck preset and default collection effect (both picked from lists) for each type. Each type can also have its own base effect; **Global** uses the main base effect.
 - **Dungeons and bosses**: override the card type or collection effect for any entry. **Auto** follows the entry's default. Entries with your own settings are orange.
 
 Changes save immediately to `config.json`. Editing a whole-dungeon entry while inside it applies at once; other changes apply at the next zone or boss.
