@@ -44,10 +44,30 @@
   ],
   "overrides": {
     "3103:0:0": {
-      "type": "basic"
+      "type": "basic",
+      "effect": 34
     },
     "3203:0:0": {
-      "type": "basic"
+      "type": "basic",
+      "effect": 34
+    },
+    "3012:0:0": {
+      "effect": 34
+    },
+    "9970:0:0": {
+      "effect": 34
+    },
+    "9713:0:0": {
+      "effect": 34
+    },
+    "9126:0:0": {
+      "effect": 34
+    },
+    "7012:34:2003": {
+      "effect": 34
+    },
+    "7012:34:2002": {
+      "effect": 34
     }
   },
   "typeEffects": {
@@ -55,7 +75,7 @@
     "azart": 28,
     "demon": 32,
     "argon": 24,
-    "dragon": 22,
+    "dragon": 25,
     "god": 26,
     "magical": 29,
     "device": 31,
