@@ -77,13 +77,13 @@ module.exports = function Cards(mod) {
 	const fields = [
 		{ key: 'enabled', name: 'Switch cards automatically', type: 'bool' },
 		{ key: 'notify', name: 'On-screen message on card change', type: 'bool' },
-		{ key: 'defaultEffect', name: 'Base effect, always on', type: 'number', min: 1, max: 999 }
+		{ key: 'defaultEffect', name: 'Base effect, always on', type: 'number', min: 1, max: 38 }
 	];
 	for (const t of TYPES) fields.push(
 		{ key: `preset_${t}`, name: `${t}: deck preset`, type: 'number', min: 1, max: 99 },
-		{ key: `effect_${t}`, name: `${t}: effect ID`, type: 'number', min: 1, max: 999 });
+		{ key: `effect_${t}`, name: `${t}: effect ID`, type: 'number', min: 1, max: 38 });
 	for (const d of editable) fields.push(
-		{ key: `${id(d)}_effect`, name: `${d.name}: effect (0 = auto)`, type: 'number', min: 0, max: 999 },
+		{ key: `${id(d)}_effect`, name: `${d.name}: effect (0 = auto)`, type: 'number', min: 0, max: 38 },
 		{ key: `${id(d)}_type`, name: `${d.name}: card type`, type: 'select', options: TYPES.map(t => ({ key: t, name: t })) });
 
 	function values() {
@@ -104,16 +104,16 @@ module.exports = function Cards(mod) {
 		const num = (n, max, old) => isId(n, max) ? n : old;
 		enabled = !!v.enabled;
 		config.notify = !!v.notify;
-		config.defaultEffect = num(v.defaultEffect, 999, config.defaultEffect);
+		config.defaultEffect = num(v.defaultEffect, 38, config.defaultEffect);
 		for (const t of TYPES) {
 			config[presetKey(t)] = num(v[`preset_${t}`], 99, config[presetKey(t)]);
-			config.typeEffects[t] = num(v[`effect_${t}`], 999, config.typeEffects[t]);
+			config.typeEffects[t] = num(v[`effect_${t}`], 38, config.typeEffects[t]);
 		}
 		for (const d of editable) {
 			const o = {};
 			const type = v[`${id(d)}_type`], effect = v[`${id(d)}_effect`];
 			if (TYPES.includes(type) && type !== d.type) o.type = type;
-			if (isId(effect, 999)) o.effect = effect;
+			if (isId(effect, 38)) o.effect = effect;
 			if (Object.keys(o).length) config.overrides[rowKey(d)] = o;
 			else delete config.overrides[rowKey(d)];
 		}
@@ -144,17 +144,18 @@ module.exports = function Cards(mod) {
 
 	// Where each number lives in values(), and which page to return to
 	function target(kind, key) {
-		if (kind === 'base') return { field: 'defaultEffect', label: 'Base effect', max: 999, from: 'menu' };
-		if (kind === 'te' && TYPES.includes(key)) return { field: `effect_${key}`, label: `${key} effect ID`, max: 999, from: 'menu types' };
+		if (kind === 'base') return { field: 'defaultEffect', label: 'Base effect', max: 38, from: 'menu' };
+		if (kind === 'te' && TYPES.includes(key)) return { field: `effect_${key}`, label: `${key} effect ID`, max: 38, from: 'menu types' };
 		if (kind === 'tp' && TYPES.includes(key)) return { field: `preset_${key}`, label: `${key} deck preset`, max: 99, from: 'menu types' };
 		const d = kind === 'de' && editable[Number(key)];
-		if (d) return { field: `${id(d)}_effect`, label: `${d.name} effect (0 = auto)`, max: 999, from: `menu dg ${key}`, d };
+		if (d) return { field: `${id(d)}_effect`, label: `${d.name} effect (0 = auto)`, max: 38, from: `menu dg ${key}`, d };
 	}
 
 	function change(field, value, d) {
 		const v = values();
 		v[field] = value;
 		save(v);
+		if (ui) ui.update(values());
 		// Re-apply straight away after editing the whole-dungeon entry you are standing in
 		if (d && d.zone === zone && !d.hunting) apply(d);
 	}
@@ -181,7 +182,7 @@ module.exports = function Cards(mod) {
 		if (page === 'pick' && target(a, b)) { // effect list: pick <kind> <key>
 			const t = target(a, b), current = values()[t.field];
 			body += back(t.from) + `${t.label}<br><br>`;
-			if (t.d) body += link(`menu set ${a} ${b} 0`, 'Auto (follow card type)', !current) + '<br>';
+			if (t.d) body += link(`menu set ${a} ${b} 0`, t.d.effect ? `Auto (effect ${t.d.effect})` : 'Auto (follow card type)', !current) + '<br>';
 			for (let n = 1; n <= 38; n++) body += link(`menu set ${a} ${b} ${n}`, effectName(n), n === current) + '<br>';
 		} else if (page === 'num' && target(a, b)) { // keypad: num <kind> <key> <typed so far>
 			const t = target(a, b), n = Number(c) || 0;
@@ -193,8 +194,7 @@ module.exports = function Cards(mod) {
 			}
 			body += key(Math.floor(n / 10), 'Delete') + key(0, 'Clear') + '<br><br>' + link(`menu set ${a} ${b} ${n}`, 'Save', true);
 		} else if (page === 'dg' && d) {
-			if (b === 'type') change(`${id(d)}_type`, c);
-			if (b === 'type' && d.zone === zone && !d.hunting) apply(d);
+			if (b === 'type') change(`${id(d)}_type`, c, d);
 			const now = resolve(d), set = values()[`${id(d)}_effect`];
 			body += back('menu list 1') + `${d.name}<br><br>Card type:<br>`;
 			body += TYPES.map(t => link(`menu dg ${a} type ${t}`, t, t === now.type)).join('');
@@ -237,7 +237,7 @@ module.exports = function Cards(mod) {
 		event.command.split(';').filter(Boolean).forEach(c => mod.command.exec(c));
 		return false;
 	});
-	mod.hook('C_CONFIRM_UPDATE_NOTIFICATION', 1, () => false);
+	mod.hook('C_CONFIRM_UPDATE_NOTIFICATION', 1, event => { if (event.id === 0) return false; });
 
 	mod.command.add('cards', (arg, ...rest) => {
 		arg = String(arg || '').toLowerCase();
@@ -248,7 +248,9 @@ module.exports = function Cards(mod) {
 			return mod.command.message(`Cards messages ${config.notify ? 'on' : 'off'}.`);
 		}
 		if (arg === 'find') return show('list', 1, rest.join(''));
+		if (!['', 'on', 'off'].includes(arg)) return mod.command.message('Unknown option. Use: on, off, ui, find, msg, window.');
 		enabled = arg === 'on' ? true : arg === 'off' ? false : !enabled;
+		if (ui) ui.update(values());
 		mod.command.message(`Cards ${enabled ? 'enabled' : 'disabled'}.`);
 	});
 
