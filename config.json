@@ -14,7 +14,7 @@
   "dont edit these": "its 3k amp / 0.01mcp/pcp effects",
   "secondaryEffect": 34,
   "fishing": false,
-  "fishPreset": 10,
+  "fishPreset": 8,
   "rodID": [
     206700,
     206701,
@@ -129,5 +129,23 @@
   },
   "typeBaseEffects": {
     "Azart": 28
-  }
+  },
+  "plantPreset": 10,
+  "essencePreset": 9,
+  "plantItems": [
+    206800,
+    206801,
+    206802,
+    206803,
+    206804,
+    206805
+  ],
+  "essenceItems": [
+    206817,
+    206818,
+    206819,
+    206820,
+    206821,
+    206822
+  ]
 }

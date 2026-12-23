@@ -8,6 +8,14 @@ const TYPES = ['Ancestor', 'Azart', 'Demon', 'Argon', 'Dragon', 'God', 'MagicalC
 const TYPE_EFFECTS = { Ancestor: 33, Azart: 28, Demon: 32, Argon: 24, Dragon: 22, God: 26, MagicalCreature: 29, MagicalDevice: 31, Giant: 35, Beast: 22, Basic: 22 };
 const presetKey = type => type + 'Preset';
 const rowKey = d => [d.zone, d.hunting || 0, d.template || 0].join(':');
+// Life skill card swaps. A preset of 0 means off. nodes = gatherable IDs in the world (ores, 101-106, are left out)
+const ACTIVITIES = [
+	{ key: 'fishPreset', name: 'Fishing', items: 'rodID' },
+	{ key: 'plantPreset', name: 'Plants', items: 'plantItems', nodes: [1, 2, 3, 4, 5, 6] },
+	{ key: 'essencePreset', name: 'Essences', items: 'essenceItems', nodes: [201, 202, 203, 204, 205, 206] }
+];
+// Open-world zones with bosses in dungeons.json: fishing and gathering still switch cards here
+const OPEN_WORLD = [7011, 7012, 7013, 7015, 7022];
 const isId = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
 
 module.exports = function Cards(mod) {
@@ -16,12 +24,13 @@ module.exports = function Cards(mod) {
 	config.typeEffects = Object.assign({}, TYPE_EFFECTS, config.typeEffects);
 	config.typeBaseEffects = config.typeBaseEffects || {};
 	let zone;
+	const nodes = new Map(); // gatherables currently spawned
 	let enabled = true;
 
 	const resolve = d => {
 		const o = config.overrides[rowKey(d)] || {};
 		const type = o.type || d.type;
-		return { type, effect: o.effect || d.effect || config.typeEffects[type] };
+		return { type, effect: o.effect || config.typeEffects[type] };
 	};
 
 	// A card type can have its own base effect; otherwise the global one is used
@@ -39,8 +48,11 @@ module.exports = function Cards(mod) {
 		mod.command.message(text);
 	}
 
+	let activity; // last life skill announced, to avoid repeating the message
+
 	function apply(d) {
 		if (!enabled) return;
+		activity = null;
 		const { type, effect } = resolve(d);
 		clearEffects();
 		if (type !== 'clear') {
@@ -58,6 +70,7 @@ module.exports = function Cards(mod) {
 
 	mod.hook('S_LOAD_TOPO', '*', event => {
 		zone = event.zone;
+		nodes.clear();
 		const d = dungeons.find(d => d.zone === zone && !d.hunting);
 		if (d) apply(d);
 	});
@@ -65,81 +78,67 @@ module.exports = function Cards(mod) {
 	mod.hook('C_MEET_BOSS_INFO', '*', event => { if (zone === 9034) onBoss(event); });
 	mod.hook('S_SPAWN_NPC', '*', event => { if (zone !== 9034) onBoss(event); });
 
-	// Item shortcuts: [effects to activate, label]
-	const ITEMS = { 206046: [[22, 32], 'Demon Set'], 200001: [[9, 32], 'Goblins Set'] };
+	// Only the deck preset changes here; collection effects stay as they are
+	function useActivity(a) {
+		const preset = config[a.key];
+		// Never override dungeon cards
+		if (!enabled || !isId(preset, 99) || (!OPEN_WORLD.includes(zone) && dungeons.some(d => d.zone === zone))) return;
+		mod.toServer('C_CHANGE_CARD_PRESET', 1, { preset: preset - 1 });
+		if (activity !== a.key + preset) announce(`${a.name}: deck ${preset}`);
+		activity = a.key + preset;
+	}
+
+	mod.hook('C_USE_ITEM', '*', event => {
+		const a = ACTIVITIES.find(a => (config[a.items] || []).includes(Number(event.id)));
+		if (a) useActivity(a);
+	});
+
+	// Gathering a node: remember what spawned, then match it when gathering starts
+	try {
+		mod.hook('S_SPAWN_COLLECTION', '*', event => { nodes.set(String(event.gameId), event.id); });
+		mod.hook('C_COLLECTION_PICKSTART', '*', event => {
+			const node = nodes.get(String(event.gameId));
+			const a = node && ACTIVITIES.find(a => a.nodes && a.nodes.includes(node));
+			if (a) useActivity(a);
+		});
+	} catch (e) {
+		mod.command.message('Cards: gathering nodes are not supported by this Toolbox.');
+	}
+
+	// Item shortcuts: Demon deck and effect, paired with the Demon base effect or the goblin one
+	const ITEMS = {
+		206046: { name: 'Demon Set', base: () => baseEffect('Demon') },
+		200001: { name: 'Goblins Set', base: () => 9 }
+	};
 	mod.hook('C_USE_ITEM', '*', event => {
 		const item = ITEMS[Number(event.id)];
 		if (!enabled || !item) return;
+		activity = null;
 		clearEffects();
-		item[0].forEach(activate);
-		announce(`Card change: ${item[1]}`);
+		activate(item.base());
+		activate(config.typeEffects.Demon);
+		mod.toServer('C_CHANGE_CARD_PRESET', 1, { preset: config.DemonPreset - 1 });
+		announce(item.name);
 	});
 
-	// Settings window, built on the same tera-mod-ui library other Toolbox mods use
-	const id = d => 'd_' + rowKey(d).replace(/:/g, '_');
 	const editable = dungeons.filter(d => d.type !== 'clear');
-	const fields = [
-		{ key: 'enabled', name: 'Switch cards automatically', type: 'bool' },
-		{ key: 'notify', name: 'On-screen message on card change', type: 'bool' },
-		{ key: 'defaultEffect', name: 'Base collection effect, always on', type: 'number', min: 1, max: 37 }
-	];
-	for (const t of TYPES) fields.push(
-		{ key: `preset_${t}`, name: `${t}: deck preset`, type: 'number', min: 1, max: 99 },
-		{ key: `effect_${t}`, name: `${t}: Collection effect ID`, type: 'number', min: 1, max: 37 },
-		{ key: `base_${t}`, name: `${t}: base effect (0 = global)`, type: 'number', min: 0, max: 37 });
-	for (const d of editable) fields.push(
-		{ key: `${id(d)}_effect`, name: `${d.name}: effect (0 = auto)`, type: 'number', min: 0, max: 37 },
-		{ key: `${id(d)}_type`, name: `${d.name}: card type`, type: 'select', options: TYPES.map(t => ({ key: t, name: t })) });
+	const write = () => fs.writeFileSync(CONFIG, JSON.stringify(config, null, 2));
 
-	function values() {
-		const v = { enabled, notify: config.notify !== false, defaultEffect: config.defaultEffect };
-		for (const t of TYPES) {
-			v[`preset_${t}`] = config[presetKey(t)];
-			v[`effect_${t}`] = config.typeEffects[t];
-			v[`base_${t}`] = config.typeBaseEffects[t] || 0;
-		}
-		for (const d of editable) {
-			v[`${id(d)}_effect`] = (config.overrides[rowKey(d)] || {}).effect || 0;
-			v[`${id(d)}_type`] = resolve(d).type;
-		}
-		return v;
+	// Change one of a dungeon's own settings; an empty value goes back to the default
+	function override(d, prop, value) {
+		const o = Object.assign({}, config.overrides[rowKey(d)]);
+		if (value) o[prop] = value;
+		else delete o[prop];
+		if (Object.keys(o).length) config.overrides[rowKey(d)] = o;
+		else delete config.overrides[rowKey(d)];
+		write();
+		// Re-apply straight away after editing the whole-dungeon entry you are standing in
+		if (d.zone === zone && !d.hunting) apply(d);
 	}
 
-	// Invalid numbers are ignored, keeping the previous value
-	function save(v) {
-		const num = (n, max, old) => isId(n, max) ? n : old;
-		enabled = !!v.enabled;
-		config.notify = !!v.notify;
-		config.defaultEffect = num(v.defaultEffect, 37, config.defaultEffect);
-		for (const t of TYPES) {
-			config[presetKey(t)] = num(v[`preset_${t}`], 99, config[presetKey(t)]);
-			config.typeEffects[t] = num(v[`effect_${t}`], 37, config.typeEffects[t]);
-			const base = v[`base_${t}`];
-			if (isId(base, 37)) config.typeBaseEffects[t] = base;
-			else if (base === 0) delete config.typeBaseEffects[t];
-		}
-		for (const d of editable) {
-			const o = {};
-			const type = v[`${id(d)}_type`], effect = v[`${id(d)}_effect`];
-			if (TYPES.includes(type) && type !== d.type) o.type = type;
-			if (isId(effect, 37)) o.effect = effect;
-			if (Object.keys(o).length) config.overrides[rowKey(d)] = o;
-			else delete config.overrides[rowKey(d)];
-		}
-		fs.writeFileSync(CONFIG, JSON.stringify(config, null, 2));
-	}
-
-	let ui;
-	if (global.TeraProxy.GUIMode) {
-		const Settings = require('tera-mod-ui').Settings;
-		ui = new Settings(mod, fields, values(), { width: 520, height: 640 });
-		ui.on('update', save);
-	}
-
-	function openUI() {
-		if (!ui) return mod.command.message('The settings window needs the Toolbox GUI (TeraToolbox.exe).');
-		ui.update(values());
-		ui.show();
+	function toggleMessages() {
+		config.notify = config.notify === false;
+		write();
 	}
 
 	// In-game window: the game's update-notice popup, with links that run /8 cards commands
@@ -154,34 +153,40 @@ module.exports = function Cards(mod) {
 	};
 	const plain = text => String(text || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-	// Where each setting lives in values(), and which page to return to
+	// What each value list reads and writes, and which page to return to
 	function target(kind, key) {
-		if (kind === 'base') return { field: 'defaultEffect', label: 'Base effect', max: 37, from: 'menu' };
-		if (kind === 'te' && TYPES.includes(key)) return { field: `effect_${key}`, label: `${key} Collection effect ID`, max: 37, from: 'menu types' };
-		if (kind === 'tp' && TYPES.includes(key)) return { field: `preset_${key}`, label: `${key} deck preset`, max: 99, from: 'menu types' };
-		if (kind === 'tb' && TYPES.includes(key)) return { field: `base_${key}`, label: `${key} base effect`, max: 37, from: 'menu types', zero: true };
+		const setting = (object, prop, label, from, extra) => Object.assign({
+			label, from, max: 37,
+			get: () => object[prop] || 0,
+			set: n => { if (n) object[prop] = n; else delete object[prop]; write(); }
+		}, extra);
+		if (kind === 'base') return setting(config, 'defaultEffect', 'Base effect', 'menu');
+		if (TYPES.includes(key)) {
+			if (kind === 'te') return setting(config.typeEffects, key, `${key} Collection effect ID`, 'menu types');
+			if (kind === 'tp') return setting(config, presetKey(key), `${key} deck preset`, 'menu types', { max: 99 });
+			if (kind === 'tb') return setting(config.typeBaseEffects, key, `${key} base effect`, 'menu types', { zero: `Global (${effectName(config.defaultEffect)})` });
+		}
+		if (kind === 'ac' && ACTIVITIES.some(a => a.key === key)) {
+			const a = ACTIVITIES.find(a => a.key === key);
+			return setting(config, key, `${a.name} deck preset`, 'menu activities', { max: 99, zero: 'Off' });
+		}
 		const d = kind === 'de' && editable[Number(key)];
-		if (d) return { field: `${id(d)}_effect`, label: `${d.name} effect (0 = auto)`, max: 37, from: `menu dg ${key}`, d };
-	}
-
-	function change(field, value, d) {
-		const v = values();
-		v[field] = value;
-		save(v);
-		if (ui) ui.update(values());
-		// Re-apply straight away after editing the whole-dungeon entry you are standing in
-		if (d && d.zone === zone && !d.hunting) apply(d);
+		if (d) return {
+			label: `${d.name} effect`, from: `menu dg ${key}`, max: 37, zero: 'Auto (follow card type)',
+			get: () => (config.overrides[rowKey(d)] || {}).effect || 0,
+			set: n => override(d, 'effect', n)
+		};
 	}
 
 	function show(page, a, b, c) {
 		let body = '';
-		if (page === 'toggle') { change('enabled', !enabled); page = ''; }
-		if (page === 'notify') { change('notify', config.notify === false); page = ''; }
+		if (page === 'toggle') { enabled = !enabled; page = ''; }
+		if (page === 'notify') { toggleMessages(); page = ''; }
 
 		if (page === 'set') { // set <kind> <key> <number>
 			const t = target(a, b), n = Number(c);
-			if (t && (isId(n, t.max) || ((t.d || t.zero) && n === 0))) {
-				change(t.field, n, t.d);
+			if (t && (isId(n, t.max) || (t.zero && n === 0))) {
+				t.set(n);
 				body = `<font color="#56ff56">Saved ${t.label}: ${n}</font><br>`;
 				[page, a] = t.from.split(' ').slice(1).concat(b);
 			} else {
@@ -192,19 +197,21 @@ module.exports = function Cards(mod) {
 
 		const d = editable[Number(a)];
 		if (page === 'pick' && target(a, b)) { // value list: pick <kind> <key>
-			const t = target(a, b), current = values()[t.field];
+			const t = target(a, b), current = t.get();
 			body += back(t.from) + `${t.label}<br><br>`;
-			if (t.d) body += link(`menu set ${a} ${b} 0`, t.d.effect ? `Auto (effect ${t.d.effect})` : 'Auto (follow card type)', !current) + '<br>';
-			if (t.zero) body += link(`menu set ${a} ${b} 0`, `Global (${effectName(config.defaultEffect)})`, !current) + '<br>';
-			const preset = a === 'tp';
+			if (t.zero) body += link(`menu set ${a} ${b} 0`, t.zero, !current) + '<br>';
+			const preset = a === 'tp' || a === 'ac';
 			for (let n = 1; n <= (preset ? PRESETS : 37); n++) body += link(`menu set ${a} ${b} ${n}`, preset ? `Preset ${n}` : effectName(n), n === current) + '<br>';
 		} else if (page === 'dg' && d) {
-			if (b === 'type') change(`${id(d)}_type`, c, d);
-			const now = resolve(d), set = values()[`${id(d)}_effect`];
+			if (b === 'type' && TYPES.includes(c)) override(d, 'type', c === d.type ? null : c);
+			const now = resolve(d), set = (config.overrides[rowKey(d)] || {}).effect;
 			body += back('menu list 1') + `${d.name}<br><br>Card type:<br>`;
 			body += TYPES.map(t => link(`menu dg ${a} type ${t}`, t, t === now.type)).join('');
 			body += `<br><br>Collection effect: ${now.effect}${set ? '' : ' (auto)'}<br>`;
 			body += link(`menu pick de ${a}`, 'Choose effect');
+		} else if (page === 'activities') {
+			body += back() + 'Click a value to change it.<br><br>';
+			for (const a of ACTIVITIES) body += `${a.name}: ` + link(`menu pick ac ${a.key}`, config[a.key] ? `Preset ${config[a.key]}` : 'Off') + '<br>';
 		} else if (page === 'types') {
 			body += back() + 'Click a value to change it.<br><br>';
 			for (const t of TYPES) {
@@ -232,7 +239,7 @@ module.exports = function Cards(mod) {
 			body += link('menu toggle', enabled ? 'Auto-switching: on' : 'Auto-switching: off', enabled) + '<br>';
 			body += link('menu notify', config.notify === false ? 'Messages: off' : 'Messages: on', config.notify !== false) + '<br><br>';
 			body += 'Base effect (unless a card type has its own): ' + link('menu pick base -', effectName(config.defaultEffect)) + '<br><br>';
-			body += link('menu types', 'Card types') + link('menu list 1', 'Dungeons and bosses');
+			body += link('menu types', 'Card types') + link('menu list 1', 'Dungeons and bosses') + link('menu activities', 'Fishing and gathering');
 		}
 		mod.send('S_ANNOUNCE_UPDATE_NOTIFICATION', 1, { id: 0, title: 'Cards', body });
 	}
@@ -247,20 +254,17 @@ module.exports = function Cards(mod) {
 	mod.command.add('cards', (arg, ...rest) => {
 		arg = String(arg || '').toLowerCase();
 		if (arg === 'ui' || arg === 'menu') return show(...rest);
-		if (arg === 'window') return openUI();
 		if (arg === 'msg') {
-			change('notify', config.notify === false);
+			toggleMessages();
 			return mod.command.message(`Cards messages ${config.notify ? 'on' : 'off'}.`);
 		}
 		if (arg === 'find') return show('list', 1, rest.join(''));
-		if (!['', 'on', 'off'].includes(arg)) return mod.command.message('Unknown option. Use: on, off, ui, find, msg, window.');
+		if (!['', 'on', 'off'].includes(arg)) return mod.command.message('Unknown option. Use: on, off, ui, find, msg.');
 		enabled = arg === 'on' ? true : arg === 'off' ? false : !enabled;
-		if (ui) ui.update(values());
 		mod.command.message(`Cards ${enabled ? 'enabled' : 'disabled'}.`);
 	});
 
 	this.destructor = () => {
 		mod.command.remove('cards');
-		if (ui) ui.close();
 	};
 };

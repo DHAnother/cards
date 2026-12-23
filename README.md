@@ -12,7 +12,7 @@ TERA Toolbox mod that automatically switches card presets and collection effects
 6. Save your card decks in TERA's Cards UI.
 7. Start Toolbox, launch TERA through it, and type `/8 cards ui` to set your deck presets.
 
-The included map only lists the three card packets. The menu and messages also need Toolbox to have opcodes for `S_ANNOUNCE_UPDATE_NOTIFICATION`, `C_ADMIN`, `C_CONFIRM_UPDATE_NOTIFICATION` and `S_DUNGEON_EVENT_MESSAGE`.
+If something doesn't work, see [Troubleshooting](#troubleshooting).
 
 ## Commands
 
@@ -23,14 +23,13 @@ The included map only lists the three card packets. The menu and messages also n
 | `/8 cards ui` | Open the in-game menu |
 | `/8 cards find NAME` | Search dungeons and bosses in the menu |
 | `/8 cards msg` | Turn card-change messages on or off |
-| `/8 cards window` | Open the Toolbox settings window (needs the Toolbox GUI) |
 
 Auto-switching is on each time Toolbox starts.
 
 ## In-game menu
 
 - **Auto-switching** and **Messages** buttons.
-- **Base effect**: the collection effect that is always activated (default `17`). Pick it from a list.
+- **Base effect**: the collection effect that is activated on every dungeon or boss switch, unless the card type has its own. Pick it from a list.
 - **Card types**: the deck preset and default collection effect (both picked from lists) for each type. Each type can also have its own base effect; **Global** uses the main base effect.
 - **Dungeons and bosses**: override the card type or collection effect for any entry. **Auto** follows the entry's default. Entries with your own settings are orange.
 
@@ -40,13 +39,36 @@ Changes save immediately to `config.json`. Editing a whole-dungeon entry while i
 
 When cards switch, a message shows the dungeon or boss, card type, deck and effect. It appears on screen and in your Toolbox chat line, and is only sent to your own client, never to party or other chat.
 
+## Fishing and gathering
+
+In the menu, open **Fishing and gathering** and pick a deck preset for each, or **Off**. The preset is applied when you use a fishing rod, use a plant or essence material item, or start gathering any plant or essence node. Ores never change your cards, and they don't switch cards while you are in a listed dungeon. The open-world boss zones (7011, 7012, 7013, 7015 and 7022) are the exception. Collection effects are not changed, and cards stay on that preset until the next switch.
+
+Item IDs are listed in `config.json` as `rodID`, `plantItems` and `essenceItems`.
+
 ## Item shortcuts
 
-Using item `206046` activates the Demon set, and item `200001` activates the Goblins set.
+Using **Common Pet Food** (item `206046`) activates the Demon set: your Demon deck, base effect and collection effect. Item `200001` activates the Goblins set: the same, with effect `9` in place of the base effect.
 
 ## Files
 
-- `config.json`: your settings. The menu writes it for you. Edit `effectNotes` to change the label shown next to an effect ID. `secondaryEffect` and the fishing settings are unused.
-- `dungeons.json`: the default card type and effect for each dungeon and boss.
+- `config.json`: your settings. The menu writes it for you. Edit `effectNotes` to change the label shown next to an effect ID.
+- `dungeons.json`: the default card type for each dungeon and boss.
 
 Restart Toolbox after editing either file by hand. Automatic updates are disabled; keep your `config.json` when updating manually.
+
+## Troubleshooting
+
+**The menu doesn't open, or its buttons do nothing.**
+The included map only lists the three card packets. Toolbox normally has the others already; if not, the console shows an error naming the missing opcode. The menu needs `S_ANNOUNCE_UPDATE_NOTIFICATION` (the window) and `C_ADMIN` (the buttons). The mod also uses `C_CONFIRM_UPDATE_NOTIFICATION` when you close the window.
+
+**There is no on-screen message.**
+Check that **Messages** is on in `/8 cards ui`. The message needs `S_DUNGEON_EVENT_MESSAGE`.
+
+**Cards don't switch in dungeons.**
+Check that **Auto-switching** is on. Zones and bosses are detected with `S_LOAD_TOPO`, `S_SPAWN_NPC` and `C_MEET_BOSS_INFO`.
+
+**Fishing, gathering or item sets don't switch.**
+Items need `C_USE_ITEM`; gathering nodes need `S_SPAWN_COLLECTION` and `C_COLLECTION_PICKSTART`. Check that Fishing, Plants or Essences isn't set to **Off**, and that the item ID is listed in `config.json`.
+
+**My edits to `config.json` disappeared.**
+Close Toolbox before editing it, because the menu rewrites the file.
