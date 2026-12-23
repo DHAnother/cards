@@ -35,6 +35,28 @@ Auto-switching is on each time Toolbox starts.
 
 Changes save immediately to `config.json`. Editing a whole-dungeon entry while inside it applies at once; other changes apply at the next zone or boss.
 
+## Default presets and effects
+
+These are the values in the included `config.json`. You can change them in the menu.
+
+| Card type | Deck preset | Collection effect | Base effect |
+|---|---|---|---|
+| Ancestor | 1 | 34 - The Floristry Commission (3500 Amp CD: 3min) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| Azart | 2 | 37 - Azart Commander (Azart 3000 Amp) | 28 - Azart Special Forces Officer (Azart 2000 Amp) |
+| Demon | 3 | 32 - Diabolical (Demon) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| Argon | 4 | 24 - Akalath Raid Group (Argon) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| Dragon | 1 | 25 - Nyah, Nyah! (Dragon) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| God | 5 | 26 - In God's Name (God) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| MagicalCreature | 6 | 29 - Pick 'n' Mix (Magical Creature) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| MagicalDevice | 1 | 31 - Study of Magic (Magical Device) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| Giant | 7 | 35 - Lie Like a Rug (Giant CritP) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| Beast | 1 | 30 - Wildlife Protection Squad (Beast) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| Basic | 1 | 34 - The Floristry Commission (3500 Amp CD: 3min) | 22 - Piscivore (0.01 CritP CD: 1min) |
+
+Fishing uses preset 10. Plants: Off. Essences: Off.
+
+Some dungeons have their own effect under `overrides` in `config.json`, which replaces the card type's effect.
+
 ## Messages
 
 When cards switch, a message shows the dungeon or boss, card type, deck and effect. It appears on screen and in your Toolbox chat line, and is only sent to your own client, never to party or other chat.
