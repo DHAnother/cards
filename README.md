@@ -49,7 +49,7 @@ These are the values in the included `config.json`. You can change them in the m
 | God | 5 | 26 - In God's Name (God) | 22 - Piscivore (0.01 CritP CD: 1min) |
 | MagicalCreature | 6 | 29 - Pick 'n' Mix (Magical Creature) | 22 - Piscivore (0.01 CritP CD: 1min) |
 | MagicalDevice | 1 | 31 - Study of Magic (Magical Device) | 22 - Piscivore (0.01 CritP CD: 1min) |
-| Giant | 7 | 35 - Lie Like a Rug (Giant CritP) | 22 - Piscivore (0.01 CritP CD: 1min) |
+| Giant | 7 | 35 - Lie Like a Rug (Giant) | 22 - Piscivore (0.01 CritP CD: 1min) |
 | Beast | 1 | 30 - Wildlife Protection Squad (Beast) | 22 - Piscivore (0.01 CritP CD: 1min) |
 | Basic | 1 | 34 - The Floristry Commission (3500 Amp CD: 3min) | 22 - Piscivore (0.01 CritP CD: 1min) |
 
@@ -69,7 +69,7 @@ Item IDs are listed in `config.json` as `rodID`, `plantItems` and `essenceItems`
 
 ## Item shortcuts
 
-Using **Common Pet Food** (item `206046`) activates the Demon set: your Demon deck, base effect and collection effect. Item `200001` activates the Goblins set: the same, with effect `9` in place of the base effect.
+Using **Common Pet Food** (item `206046`) activates the Demon set: your Demon deck, base effect and collection effect. **Featherlight Potion** (item `200001`) activates the Goblins set: the same, with effect `9` in place of the base effect.
 
 ## Files
 

@@ -61,12 +61,6 @@
     "9126:0:0": {
       "effect": 34
     },
-    "7012:34:2003": {
-      "effect": 25
-    },
-    "7012:34:2002": {
-      "effect": 25
-    },
     "3036:0:0": {
       "effect": 32
     },
@@ -123,7 +117,7 @@
     "32": "Diabolical (Demon)",
     "33": "The Living (Ancestor)",
     "34": "The Floristry Commission (3500 Amp CD: 3min)",
-    "35": "Lie Like a Rug (Giant CritP)",
+    "35": "Lie Like a Rug (Giant)",
     "36": "Small But Deadly (3000 Amp CD: 3min)",
     "37": "Azart Commander (Azart 3000 Amp)"
   },
